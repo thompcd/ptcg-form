@@ -22,3 +22,6 @@ generated.b64
 .vscode/
 .DS_Store
 Thumbs.db
+
+## Claude Code per-user settings
+.claude/settings.local.json

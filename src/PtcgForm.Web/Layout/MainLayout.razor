@@ -1,0 +1,17 @@
+@inherits LayoutComponentBase
+
+<main class="app-shell">
+    <header class="app-header">
+        <h1>PTCG Deck List PDF</h1>
+        <p>Paste a Pokémon TCG deck (PTCG Live / pkmn.gg format) and download the filled tournament deck registration sheet.</p>
+    </header>
+    <article class="app-content">
+        @Body
+    </article>
+    <footer class="app-footer">
+        <small>
+            Uses the official Play! Pokémon deck registration form.
+            Source on <a href="https://github.com/thompcd/ptcg-form" target="_blank" rel="noopener">GitHub</a>.
+        </small>
+    </footer>
+</main>

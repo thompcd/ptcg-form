@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "ptcg-form",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": ["run", "--project", "src/PtcgForm.Web", "--urls", "http://localhost:5173"],
+      "port": 5173
+    }
+  ]
+}
