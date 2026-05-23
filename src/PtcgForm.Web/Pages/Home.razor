@@ -1,0 +1,174 @@
+@page "/"
+@inject DeckPdfService PdfService
+@inject IJSRuntime JS
+
+<PageTitle>PTCG Deck List PDF</PageTitle>
+
+<div class="form-grid">
+    <fieldset class="player-fields">
+        <legend>Player info (optional)</legend>
+        <div class="field-row">
+            <label>
+                Player name
+                <input type="text" @bind="_metadata.PlayerName" @bind:event="oninput" />
+            </label>
+            <label>
+                Player ID
+                <input type="text" @bind="_metadata.PlayerId" @bind:event="oninput" />
+            </label>
+            <label>
+                Date of birth
+                <input type="date" @bind="_metadata.DateOfBirth" />
+            </label>
+        </div>
+        <div class="format-row" role="radiogroup" aria-label="Format">
+            <span class="format-label">Format:</span>
+            <label class="format-option">
+                <input type="radio" name="format" value="@DeckFormat.None"
+                       checked="@(_metadata.Format == DeckFormat.None)"
+                       @onchange="@(() => _metadata.Format = DeckFormat.None)" />
+                Unspecified
+            </label>
+            <label class="format-option">
+                <input type="radio" name="format" value="@DeckFormat.Standard"
+                       checked="@(_metadata.Format == DeckFormat.Standard)"
+                       @onchange="@(() => _metadata.Format = DeckFormat.Standard)" />
+                Standard
+            </label>
+            <label class="format-option">
+                <input type="radio" name="format" value="@DeckFormat.Expanded"
+                       checked="@(_metadata.Format == DeckFormat.Expanded)"
+                       @onchange="@(() => _metadata.Format = DeckFormat.Expanded)" />
+                Expanded
+            </label>
+        </div>
+    </fieldset>
+
+    <label for="deck-input">
+        Deck list (PTCG Live / pkmn.gg clipboard format)
+    </label>
+    <textarea id="deck-input"
+              @bind="_deckText"
+              @bind:event="oninput"
+              spellcheck="false"
+              placeholder="Paste your deck list here..."></textarea>
+
+    <div class="actions">
+        <button class="btn primary"
+                @onclick="GenerateAsync"
+                disabled="@(_busy || string.IsNullOrWhiteSpace(_deckText))">
+            @(_busy ? "Generating…" : "Generate PDF")
+        </button>
+        <button class="btn ghost" @onclick="LoadSample" disabled="@_busy">
+            Load sample
+        </button>
+        <span class="parsed-summary" hidden="@(_lastSummary is null)">@_lastSummary</span>
+    </div>
+
+    @if (_error is not null)
+    {
+        <div class="alert error">@_error</div>
+    }
+
+    @if (_warnings.Count > 0)
+    {
+        <div class="alert warn">
+            <strong>Warnings:</strong>
+            <ul>
+                @foreach (var w in _warnings) { <li>@w</li> }
+            </ul>
+        </div>
+    }
+</div>
+
+@code {
+    private string _deckText = "";
+    private DeckMetadata _metadata = new();
+    private bool _busy;
+    private string? _error;
+    private string? _lastSummary;
+    private List<string> _warnings = new();
+
+    private async Task GenerateAsync()
+    {
+        _error = null;
+        _warnings.Clear();
+        _busy = true;
+        try
+        {
+            var deck = DeckParser.Parse(_deckText);
+            if (deck.TotalCards == 0)
+            {
+                _error = "No deck entries parsed. Check the format.";
+                return;
+            }
+
+            var (pdf, warnings) = await PdfService.GenerateAsync(deck, _metadata);
+            _warnings = warnings;
+            _lastSummary = $"Parsed {deck.Pokemon.Count} Pokémon, {deck.Trainers.Count} Trainer, {deck.Energy.Count} Energy lines · {deck.TotalCards} total cards.";
+
+            var fileName = BuildFileName(_metadata);
+            await JS.InvokeVoidAsync("downloadPdf", fileName, Convert.ToBase64String(pdf));
+        }
+        catch (Exception ex)
+        {
+            _error = $"Failed to generate PDF: {ex.Message}";
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private static string BuildFileName(DeckMetadata md)
+    {
+        var slug = string.IsNullOrWhiteSpace(md.PlayerName)
+            ? "deck"
+            : new string(md.PlayerName.Trim().Select(c => char.IsLetterOrDigit(c) ? c : '-').ToArray());
+        return $"{slug}-{DateTime.Now:yyyyMMdd-HHmm}.pdf";
+    }
+
+    private void LoadSample()
+    {
+        _deckText = SampleDeck;
+    }
+
+    private const string SampleDeck = @"Pokémon: 9
+3 Mega Lopunny ex PFL 84
+2 Buneary PRE 83
+1 Buneary MEG 107
+3 Dudunsparce TEF 129
+1 Fan Rotom SCR 118
+1 Dudunsparce ex JTG 121
+4 Dunsparce TEF 128
+1 Shaymin DRI 10
+1 Lillie's Clefairy ex JTG 56
+
+Trainer: 18
+4 Lillie's Determination MEG 119
+1 Night Stretcher SFA 61
+2 Battle Cage PFL 85
+4 Ultra Ball PAF 91
+2 Boss's Orders MEG 114
+1 Xerosic's Machinations SFA 64
+4 Poké Pad POR 81
+2 Air Balloon BLK 79
+1 Judge FST 235
+1 Judge SVI 176
+1 Surfer SSP 235
+2 Wally's Compassion MEG 132
+1 Wally's Compassion MEG 176
+1 Switch SVI 194
+2 Pokégear 3.0 SVI 186
+3 Buddy-Buddy Poffin TEF 144
+4 Hilda WHT 84
+1 Lillie's Pearl JTG 151
+
+Energy: 4
+3 Spiky Energy JTG 159
+1 Mist Energy TEF 161
+1 Enriching Energy SSP 191
+1 Basic {P} Energy Energy 13
+
+Total Cards: 60";
+}
