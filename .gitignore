@@ -1,0 +1,24 @@
+## .NET
+bin/
+obj/
+publish/
+*.user
+*.suo
+.vs/
+
+## Dev artifacts
+filled.pdf
+filled_preview.png
+filled_bottom.png
+template_preview.png
+right_col.png
+pdf_layout.json
+inspect_pdf.py
+analyze_rows.py
+generated.b64
+
+## IDEs / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
